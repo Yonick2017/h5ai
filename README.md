@@ -42,6 +42,63 @@ commands to find a fresh zipball in folder `build`. Requires **[`node 18.18.0`][
 * zip
 
 
+## Docker
+
+A prebuilt image integrating **PHP 8.4 (PHP-FPM)**, **nginx**, and all optional dependencies (`ffmpeg`/`ffprobe`, `gm` + `ghostscript`, `du`, `tar`, `zip`, and PHP modules `fileinfo`, `sqlite3`, `zip`, `rar`, `gd` with JPEG/WebP, and `exif`) is available as `yonick2017/h5ai`.
+
+### Quick Start
+
+~~~sh
+docker run -d \
+  --name h5ai \
+  -p 8080:80 \
+  -v /path/to/files:/h5ai:ro \
+  yonick2017/h5ai:0.33.0
+~~~
+
+### Docker Compose
+
+~~~yaml
+services:
+  h5ai:
+    image: yonick2017/h5ai:0.33.0
+    container_name: h5ai
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - TZ=UTC
+    volumes:
+      - /path/to/files:/h5ai:ro
+      # Optional: override default h5ai configuration
+      # - ./options.json:/usr/share/h5ai/_h5ai/private/conf/options.json:ro
+      # Optional: persist generated thumbnails and SQLite cache across recreations
+      # - h5ai_pub_cache:/usr/share/h5ai/_h5ai/public/cache
+      # - h5ai_prv_cache:/usr/share/h5ai/_h5ai/private/cache
+
+# volumes:
+#   h5ai_pub_cache:
+#   h5ai_prv_cache:
+~~~
+
+### Container Paths and Configuration
+
+* **Port**: `80` (nginx serving static files and proxying `_h5ai` PHP requests to local PHP-FPM).
+* **`/h5ai`**: Indexed root directory. Application files live separately under `/usr/share/h5ai/_h5ai`, so mounting host directories directly to `/h5ai` (including read-only `:ro` mounts) will not overwrite or pollute `_h5ai`.
+* **`/usr/share/h5ai/_h5ai/private/conf/options.json`**: Mount a custom `options.json` here to override default settings (such as `passhash`, `l10n`, `thumbnails`, or `download`).
+* **`/usr/share/h5ai/_h5ai/public/cache`** and **`/usr/share/h5ai/_h5ai/private/cache`**: Cache directories owned by `www-data` for generated WebP thumbnails, `thumbs_cache.db`, and `cmds.json`.
+* **Info page**: Visit `http://<host>:<port>/_h5ai/public/index.php` to verify dependency status (the default password is empty unless customized via `passhash` in `options.json`).
+* **Healthcheck**: Built-in `HEALTHCHECK` probes `http://127.0.0.1/_h5ai/public/index.php` every 30 seconds.
+
+### Build Locally
+
+Docker configuration files are located in `Dockerfile` and `docker/` (`nginx.conf`, `php.ini`, `php-fpm-pool.conf`, `entrypoint.sh`, and `patch-rar-php84.php`).
+
+~~~sh
+docker build -t yonick2017/h5ai:0.33.0 -t yonick2017/h5ai:latest .
+~~~
+
+
 ## License
 
 The MIT License (MIT)
