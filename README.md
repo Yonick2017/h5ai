@@ -68,6 +68,9 @@ services:
       - "8080:80"
     environment:
       - TZ=UTC
+      # Optional: match host directory owner UID/GID to avoid 403 Permission denied
+      # - PUID=1000
+      # - PGID=1000
     volumes:
       - /path/to/files:/h5ai:ro
       # Optional: override default h5ai configuration
@@ -83,7 +86,8 @@ services:
 
 ### Container Paths and Configuration
 
-* **Port**: `80` (nginx serving static files and proxying `_h5ai` PHP requests to local PHP-FPM).
+* **Port**: `80` (nginx serving static files and proxying `_h5ai` PHP requests to local PHP-FPM on `127.0.0.1:9000`). Do not publish port `9000`.
+* **`PUID` / `PGID`**: Optional environment variables to remap the container `www-data` user/group UID and GID at startup (default `33:33`). Set these to match the owner of your mounted `/h5ai` directory if it has restrictive permissions (e.g. `700`/`750`).
 * **`/h5ai`**: Indexed root directory. Application files live separately under `/usr/share/h5ai/_h5ai`, so mounting host directories directly to `/h5ai` (including read-only `:ro` mounts) will not overwrite or pollute `_h5ai`.
 * **`/usr/share/h5ai/_h5ai/private/conf/options.json`**: Mount a custom `options.json` here to override default settings (such as `passhash`, `l10n`, `thumbnails`, or `download`).
 * **`/usr/share/h5ai/_h5ai/public/cache`** and **`/usr/share/h5ai/_h5ai/private/cache`**: Cache directories owned by `www-data` for generated WebP thumbnails, `thumbs_cache.db`, and `cmds.json`.
